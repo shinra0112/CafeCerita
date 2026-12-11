@@ -1,3 +1,5 @@
+import argparse
+import threading
 import tkinter as tk
 from tkinter import messagebox
 from database import connect_db, init_db
@@ -73,6 +75,18 @@ class FormLogin:
 
 
 if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description="Cafe Cerita: mode desktop dan web berjalan bersamaan")
+    parser.add_argument("--host", default="127.0.0.1", help="0.0.0.0 agar web bisa dibuka dari perangkat lain di jaringan")
+    parser.add_argument("--port", type=int, default=5000)
+    args = parser.parse_args()
+
+    init_db()
+    from web import app
+    threading.Thread(
+        target=app.run, kwargs={"host": args.host, "port": args.port, "use_reloader": False}, daemon=True
+    ).start()
+    print(f"Mode web aktif: http://{args.host}:{args.port}  (tutup jendela desktop untuk menghentikan keduanya)")
+
     root = tk.Tk()
     login_app = FormLogin(root)
     root.mainloop()

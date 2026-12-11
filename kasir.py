@@ -34,6 +34,110 @@ def generate_kode_antrian(cursor, tanggal_hari_ini, prefix="A"):
         nomor += 1
 
 
+def simpan_transaksi(qty_per_produk, metode):
+    """Simpan transaksi {id_produk: qty}. Harga & stok dibaca dari DB. Dipakai mode desktop dan web."""
+    waktu_sekarang = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+    tanggal_hari_ini = datetime.now().strftime("%Y-%m-%d")
+
+    db = connect_db()
+    try:
+        cursor = db.cursor()
+        # Kunci tulis sejak awal: desktop dan web bisa bayar bersamaan.
+        cursor.execute("BEGIN IMMEDIATE")
+
+        items = []
+        for p_id, qty in qty_per_produk.items():
+            cursor.execute("SELECT nama_produk, harga, stok FROM produk WHERE id_produk = ?", (p_id,))
+            p = cursor.fetchone()
+            if p is None:
+                raise ValueError(f"Produk ID {p_id} tidak ditemukan")
+            if qty <= 0 or qty > p["stok"]:
+                raise ValueError(f"Stok {p['nama_produk']} hanya tersisa {p['stok']}")
+            items.append({"id_produk": p_id, "nama": p["nama_produk"], "harga": p["harga"],
+                          "qty": qty, "subtotal": p["harga"] * qty})
+
+        total_harga = sum(it["subtotal"] for it in items)
+        kode_antrian = generate_kode_antrian(cursor, tanggal_hari_ini, prefix="A")
+
+        cursor.execute(
+            """
+            INSERT INTO transaksi (kode_antrian, nama_pelanggan, tipe_pesanan, metode_bayar, total_harga, status, tanggal)
+            VALUES (?, ?, ?, ?, ?, ?, ?)
+            """,
+            (kode_antrian, "Umum", "Dine-In", metode, total_harga, "Selesai", waktu_sekarang)
+        )
+        id_transaksi_baru = cursor.lastrowid
+
+        for it in items:
+            cursor.execute(
+                """
+                INSERT INTO detail_transaksi (id_transaksi, id_produk, nama_produk, harga, qty, subtotal)
+                VALUES (?, ?, ?, ?, ?, ?)
+                """,
+                (id_transaksi_baru, it["id_produk"], it["nama"], it["harga"], it["qty"], it["subtotal"])
+            )
+            cursor.execute("UPDATE produk SET stok = stok - ? WHERE id_produk = ?", (it["qty"], it["id_produk"]))
+
+        db.commit()
+    except Exception:
+        db.rollback()
+        raise
+    finally:
+        db.close()
+
+    return kode_antrian, waktu_sekarang, total_harga, items
+
+
+def buat_struk_pdf(kode_antrian, waktu, nama_kasir, metode, total, items):
+    filename = os.path.join(get_app_dir(), f"struk_{kode_antrian}.pdf")
+    c = canvas.Canvas(filename, pagesize=A5)
+    width, height = A5
+
+    c.setFont("Helvetica-Bold", 14)
+    c.drawCentredString(width / 2.0, height - 40, "CAFE CERITA")
+    c.setFont("Helvetica", 9)
+    c.drawCentredString(width / 2.0, height - 55, "Sistem Kasir Pintar")
+
+    c.drawString(40, height - 80, f"No. Antrian : {kode_antrian}")
+    c.drawString(40, height - 95, f"Tanggal     : {waktu}")
+    c.drawString(40, height - 110, f"Kasir       : {nama_kasir}")
+    c.drawString(40, height - 125, f"Pembayaran  : {metode}")
+
+    c.setDash(1, 2)
+    c.line(40, height - 135, width - 40, height - 135)
+    c.setDash()
+
+    y = height - 150
+    c.setFont("Helvetica-Bold", 9)
+    c.drawString(40, y, "Item")
+    c.drawString(220, y, "Qty")
+    c.drawString(270, y, "Subtotal")
+
+    y -= 15
+    c.setFont("Helvetica", 9)
+    for item in items:
+        c.drawString(40, y, item["nama"][:30])
+        c.drawString(220, y, str(item["qty"]))
+        c.drawString(270, y, f"Rp {item['subtotal']:,}")
+        y -= 15
+
+    c.setDash(1, 2)
+    c.line(40, y - 5, width - 40, y - 5)
+    c.setDash()
+
+    y -= 25
+    c.setFont("Helvetica-Bold", 10)
+    c.drawString(40, y, "Total Belanja:")
+    c.drawString(270, y, f"Rp {total:,}")
+
+    y -= 40
+    c.setFont("Helvetica-Oblique", 9)
+    c.drawCentredString(width / 2.0, y, "Terima kasih telah berkunjung di Cafe Cerita!")
+
+    c.save()
+    return filename
+
+
 class AplikasiKasir:
     def __init__(self, root, nama_kasir):
         init_db()
@@ -449,116 +553,34 @@ class AplikasiKasir:
         self.lbl_total.config(text=f"Rp {total_harga:,}")
         self.btn_bayar.config(text=f"Bayar Rp {total_harga:,}")
 
-    def cetak_pdf_struk(self, kode_antrian, waktu, metode, total):
-        try:
-            base_dir = get_app_dir()
-            filename = os.path.join(base_dir, f"struk_{kode_antrian}.pdf")
-            c = canvas.Canvas(filename, pagesize=A5)
-            width, height = A5
-
-            c.setFont("Helvetica-Bold", 14)
-            c.drawCentredString(width / 2.0, height - 40, "CAFE CERITA")
-            c.setFont("Helvetica", 9)
-            c.drawCentredString(width / 2.0, height - 55, "Sistem Kasir Pintar")
-
-            c.drawString(40, height - 80, f"No. Antrian : {kode_antrian}")
-            c.drawString(40, height - 95, f"Tanggal     : {waktu}")
-            c.drawString(40, height - 110, f"Kasir       : {self.nama_kasir}")
-            c.drawString(40, height - 125, f"Pembayaran  : {metode}")
-
-            c.setDash(1, 2)
-            c.line(40, height - 135, width - 40, height - 135)
-            c.setDash()
-
-            y = height - 150
-            c.setFont("Helvetica-Bold", 9)
-            c.drawString(40, y, "Item")
-            c.drawString(220, y, "Qty")
-            c.drawString(270, y, "Subtotal")
-
-            y -= 15
-            c.setFont("Helvetica", 9)
-            for p_id, item in self.cart.items():
-                subtotal = item["harga"] * item["qty"]
-                c.drawString(40, y, item["nama"][:30])
-                c.drawString(220, y, str(item["qty"]))
-                c.drawString(270, y, f"Rp {subtotal:,}")
-                y -= 15
-
-            c.setDash(1, 2)
-            c.line(40, y - 5, width - 40, y - 5)
-            c.setDash()
-
-            y -= 25
-            c.setFont("Helvetica-Bold", 10)
-            c.drawString(40, y, "Total Belanja:")
-            c.drawString(270, y, f"Rp {total:,}")
-
-            y -= 40
-            c.setFont("Helvetica-Oblique", 9)
-            c.drawCentredString(width / 2.0, y, "Terima kasih telah berkunjung di Cafe Cerita!")
-
-            c.save()
-        except Exception as e:
-            messagebox.showwarning("Peringatan PDF", f"Transaksi berhasil disimpan, namun gagal mencetak PDF: {e}")
-
     def proses_bayar(self):
         if not self.cart:
             messagebox.showwarning("Peringatan", "Keranjang masih kosong!")
             return
 
         metode = self.payment_var.get()
-        total_harga = sum(item["harga"] * item["qty"] for item in self.cart.values())
-        waktu_sekarang = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
-        tanggal_hari_ini = datetime.now().strftime("%Y-%m-%d")
-
         try:
-            db = connect_db()
-            cursor = db.cursor()
-
-            kode_antrian = generate_kode_antrian(cursor, tanggal_hari_ini, prefix="A")
-
-            query_transaksi = """
-                INSERT INTO transaksi (kode_antrian, nama_pelanggan, tipe_pesanan, metode_bayar, total_harga, status, tanggal)
-                VALUES (?, ?, ?, ?, ?, ?, ?)
-            """
-            cursor.execute(
-                query_transaksi,
-                (kode_antrian, "Umum", "Dine-In", metode, total_harga, "Selesai", waktu_sekarang)
+            kode_antrian, waktu, total_harga, items = simpan_transaksi(
+                {p_id: item["qty"] for p_id, item in self.cart.items()}, metode
             )
-            id_transaksi_baru = cursor.lastrowid
-
-            for p_id, item in self.cart.items():
-                subtotal = item["harga"] * item["qty"]
-
-                query_detail = """
-                    INSERT INTO detail_transaksi (id_transaksi, id_produk, nama_produk, harga, qty, subtotal)
-                    VALUES (?, ?, ?, ?, ?, ?)
-                """
-                cursor.execute(
-                    query_detail,
-                    (id_transaksi_baru, p_id, item["nama"], item["harga"], item["qty"], subtotal)
-                )
-
-                query_stok = "UPDATE produk SET stok = stok - ? WHERE id_produk = ?"
-                cursor.execute(query_stok, (item["qty"], p_id))
-
-            db.commit()
-            db.close()
-
-            self.cetak_pdf_struk(kode_antrian, waktu_sekarang, metode, total_harga)
-
-            messagebox.showinfo(
-                "Transaksi Berhasil",
-                f"No. Antrian: {kode_antrian}\nPembayaran Rp {total_harga:,} via {metode} berhasil!\nStruk PDF berhasil dicetak (struk_{kode_antrian}.pdf)"
-            )
-
-            self.cart.clear()
-            self.update_cart_display()
-            self.load_menu()
-
         except Exception as e:
             messagebox.showerror("Database Error", f"Gagal menyimpan transaksi: {e}")
+            self.load_menu()
+            return
+
+        try:
+            buat_struk_pdf(kode_antrian, waktu, self.nama_kasir, metode, total_harga, items)
+        except Exception as e:
+            messagebox.showwarning("Peringatan PDF", f"Transaksi berhasil disimpan, namun gagal mencetak PDF: {e}")
+
+        messagebox.showinfo(
+            "Transaksi Berhasil",
+            f"No. Antrian: {kode_antrian}\nPembayaran Rp {total_harga:,} via {metode} berhasil!\nStruk PDF berhasil dicetak (struk_{kode_antrian}.pdf)"
+        )
+
+        self.cart.clear()
+        self.update_cart_display()
+        self.load_menu()
 
 
 if __name__ == "__main__":
