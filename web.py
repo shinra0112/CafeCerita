@@ -14,93 +14,131 @@ EKSTENSI_GAMBAR = {".jpg", ".jpeg", ".png"}
 TEMPLATES = {
     "base.html": """<!doctype html>
 <html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#343a40">
 <title>{% block title %}Cafe Cerita{% endblock %}</title>
 <style>
-body{font-family:"Segoe UI",Arial,sans-serif;background:#f4f6f9;margin:0;color:#333}
-header{background:#343a40;color:#fff;padding:12px 20px;display:flex;justify-content:space-between;align-items:center}
-header a{color:#fff}
-main{padding:15px;display:flex;gap:15px;flex-wrap:wrap}
-.box{background:#fff;border:1px solid #ccc;padding:15px}
-.btn{border:0;padding:6px 12px;color:#fff;background:#007bff;cursor:pointer;font-weight:bold;text-decoration:none;display:inline-block}
+*{box-sizing:border-box}
+body{font-family:"Segoe UI",Roboto,Arial,sans-serif;background:#f4f6f9;margin:0;color:#333;font-size:15px}
+header{background:#343a40;color:#fff;padding:10px 15px;display:flex;flex-wrap:wrap;gap:6px;justify-content:space-between;align-items:center;position:sticky;top:0;z-index:10}
+header strong{font-size:17px}header .sub{font-weight:normal;opacity:.8}
+header a{color:#fff;padding:6px 10px;border:1px solid #6c757d;border-radius:6px;text-decoration:none}
+main{padding:12px;max-width:1300px;margin:auto}
+.layout{display:grid;gap:12px;grid-template-columns:minmax(0,1fr)}
+@media (min-width:900px){.layout.kasir{grid-template-columns:minmax(0,1fr) 380px;align-items:start}.layout.kasir .side{position:sticky;top:64px}
+.layout.admin{grid-template-columns:320px minmax(0,1fr);align-items:start}}
+.box{background:#fff;border-radius:10px;box-shadow:0 1px 3px rgba(0,0,0,.12);padding:14px}
+h2{font-size:16px;margin:0 0 10px}
+.btn{border:0;border-radius:8px;padding:10px 14px;min-height:42px;color:#fff;background:#007bff;cursor:pointer;font-weight:bold;font-size:15px;font-family:inherit;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;gap:4px}
+.btn:active{filter:brightness(.9)}
 .green{background:#28a745}.yellow{background:#ffc107;color:#333}.red{background:#dc3545}.grey{background:#6c757d}.light{background:#e9ecef;color:#333}
-.flash{padding:8px 12px;margin:10px 15px 0;background:#fff3cd;border:1px solid #ffe08a}
-.grid{display:flex;flex-wrap:wrap;gap:12px}
-.card{width:165px;border:1px solid #ccc;text-align:center;padding:8px;background:#fff}
-.card img{width:110px;height:100px;object-fit:cover}
-.noimg{width:110px;height:100px;margin:auto;background:#f1f3f5;color:#868e96;display:flex;align-items:center;justify-content:center}
-table{border-collapse:collapse;width:100%}td,th{border-bottom:1px solid #eee;padding:6px;text-align:left}
-label{display:block;font-weight:bold;margin-top:10px}input,select{width:100%;padding:5px;box-sizing:border-box}
+.full{width:100%}
+.flash{padding:10px 12px;margin:12px 12px 0;background:#fff3cd;border:1px solid #ffe08a;border-radius:8px}
+.search{display:flex;gap:8px}
+.chips{display:flex;gap:8px;overflow-x:auto;padding:10px 0;margin-bottom:4px;-webkit-overflow-scrolling:touch}
+.chips .btn{white-space:nowrap;border-radius:20px;min-height:38px;padding:8px 14px;flex:none}
+.grid{display:grid;gap:10px;grid-template-columns:repeat(auto-fill,minmax(140px,1fr))}
+.card{margin:0}
+.card button{width:100%;height:100%;border:1px solid #e3e6ea;border-radius:10px;background:#fff;padding:8px;cursor:pointer;display:flex;flex-direction:column;gap:4px;font:inherit;color:inherit;text-align:center}
+.card button:disabled{opacity:.5;cursor:not-allowed}
+.card img,.noimg{width:100%;aspect-ratio:1/1;object-fit:cover;border-radius:8px;background:#f1f3f5}
+.noimg{color:#868e96;display:flex;align-items:center;justify-content:center}
+.card .nama{font-weight:bold;flex:1}
+.card .stok{font-size:12px;color:#777}
+.card .harga{background:#007bff;color:#fff;border-radius:6px;padding:6px;font-weight:bold}
+.item{display:flex;align-items:center;gap:8px;padding:10px 0;border-bottom:1px solid #f1f3f5}
+.item .info{flex:1;min-width:0}.item small{color:#888}
+.qty{display:flex;align-items:center;gap:6px}.qty form{margin:0}.qty .btn{width:40px;padding:0}
+.qty span{min-width:22px;text-align:center;font-weight:bold}
+.sub-total{min-width:85px;text-align:right;font-weight:bold}
+.pay{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:8px 0}
+.pay input{position:absolute;opacity:0}
+.pay span{display:block;text-align:center;padding:10px;border:2px solid #dee2e6;border-radius:8px;font-weight:bold;cursor:pointer}
+.pay input:checked+span{border-color:#007bff;background:#e7f1ff;color:#007bff}
+.pay input:focus-visible+span{outline:2px solid #007bff}
+.total{display:flex;justify-content:space-between;font-size:18px;font-weight:bold;margin:12px 0}.total b{color:#007bff}
+.cartbar{position:sticky;bottom:0;padding:10px 12px;background:#fff;box-shadow:0 -2px 6px rgba(0,0,0,.1);z-index:10}
+@media (min-width:900px){.cartbar{display:none}}
+label{display:block;font-weight:bold;margin:10px 0 4px}
+input,select{width:100%;padding:10px;font-size:16px;border:1px solid #ced4da;border-radius:8px;background:#fff}
+.table-wrap{overflow-x:auto}
+table{border-collapse:collapse;width:100%}td,th{border-bottom:1px solid #eee;padding:8px 6px;text-align:left;vertical-align:middle}
+.aksi{display:flex;gap:6px}.aksi form{margin:0}
+@media (max-width:600px){.hide-sm{display:none}.aksi{flex-direction:column}.aksi .btn{width:100%}}
 </style></head><body>
 <header><strong>CAFE CERITA {% block heading %}{% endblock %}</strong>
-{% if session.username %}<span>{{ session.username }} ({{ session.role }}) | <a href="{{ url_for('logout') }}">Logout</a></span>{% endif %}
+{% if session.username %}<span>{{ session.username }} ({{ session.role }}) <a href="{{ url_for('logout') }}">Logout</a></span>{% endif %}
 </header>
 {% for m in get_flashed_messages() %}<div class="flash" role="alert">{{ m }}</div>{% endfor %}
 {% block content %}{% endblock %}
 </body></html>""",
 
     "login.html": """{% extends "base.html" %}{% block title %}Login - Cafe Cerita{% endblock %}
-{% block content %}<main style="justify-content:center"><form method="post" class="box" style="width:300px">
-<label for="u">Username:</label><input id="u" name="username" required autofocus>
-<label for="p">Password:</label><input id="p" name="password" type="password" required>
-<p><button class="btn green" style="width:100%">LOGIN</button></p></form></main>{% endblock %}""",
+{% block content %}<main><form method="post" class="box" style="max-width:360px;margin:40px auto">
+<h2 style="text-align:center">Login</h2>
+<label for="u">Username</label><input id="u" name="username" required autofocus autocomplete="username" autocapitalize="none">
+<label for="p">Password</label><input id="p" name="password" type="password" required autocomplete="current-password">
+<p><button class="btn green full">LOGIN</button></p></form></main>{% endblock %}""",
 
     "kasir.html": """{% extends "base.html" %}{% block title %}Cafe Cerita - Sistem Kasir{% endblock %}
-{% block heading %}- Sistem Kasir{% endblock %}
-{% block content %}<main>
-<section class="box" style="flex:1;min-width:320px">
-<form method="get"><input name="q" value="{{ q }}" placeholder="Cari menu..." aria-label="Cari menu">
-{% if kat %}<input type="hidden" name="kat" value="{{ kat }}">{% endif %}</form>
-<p>
-<a class="btn {{ '' if not kat else 'light' }}" href="{{ url_for('kasir', q=q) }}">Semua</a>
-{% for k in kategori %}<a class="btn {{ '' if kat == k.id_kategori else 'light' }}" href="{{ url_for('kasir', q=q, kat=k.id_kategori) }}">{{ k.nama_kategori }}</a> {% endfor %}
-</p>
+{% block heading %}<span class="sub">Kasir</span>{% endblock %}
+{% block content %}<main class="layout kasir">
+<section class="box">
+<form method="get" class="search"><input type="search" name="q" value="{{ q }}" placeholder="Cari menu..." aria-label="Cari menu">
+{% if kat %}<input type="hidden" name="kat" value="{{ kat }}">{% endif %}<button class="btn">Cari</button></form>
+<nav class="chips" aria-label="Kategori">
+<a class="btn {{ '' if not kat else 'light' }}" href="{{ url_for('kasir', q=q or None) }}">Semua</a>
+{% for k in kategori %}<a class="btn {{ '' if kat == k.id_kategori else 'light' }}" href="{{ url_for('kasir', q=q or None, kat=k.id_kategori) }}">{{ k.nama_kategori }}</a>{% endfor %}
+</nav>
 <div class="grid">{% for p in produk %}
 <form method="post" action="{{ url_for('tambah_item', p_id=p.id_produk) }}" class="card">
 <input type="hidden" name="q" value="{{ q }}"><input type="hidden" name="kat" value="{{ kat or '' }}">
-{% if p.ada_gambar %}<img src="{{ url_for('gambar', filename=p.gambar) }}" alt="{{ p.nama_produk }}">{% else %}<div class="noimg">No Image</div>{% endif %}
-<div><strong>{{ p.nama_produk }}</strong></div><div>Stok: {{ p.stok }}</div>
-<button class="btn">Rp {{ "{:,}".format(p.harga) }}</button></form>
+<button {{ 'disabled' if p.stok <= 0 }} aria-label="Tambah {{ p.nama_produk }}">
+{% if p.ada_gambar %}<img src="{{ url_for('gambar', filename=p.gambar) }}" alt="" loading="lazy">{% else %}<div class="noimg">No Image</div>{% endif %}
+<span class="nama">{{ p.nama_produk }}</span><span class="stok">{{ 'Habis' if p.stok <= 0 else 'Stok: ' ~ p.stok }}</span>
+<span class="harga">Rp {{ "{:,}".format(p.harga) }}</span></button></form>
 {% else %}<p>Tidak ada menu.</p>{% endfor %}</div>
 </section>
-<section class="box" style="width:400px">
-<p><strong>Petugas:</strong> {{ session.username }}</p>
-{% if struk %}<p><a class="btn grey" href="{{ url_for('struk', kode=struk) }}" target="_blank">Buka Struk PDF {{ struk }}</a></p>{% endif %}
-<table>{% for it in cart %}<tr><td>{{ it.nama }}<br><small>Rp {{ "{:,}".format(it.harga) }}</small></td>
-<td style="white-space:nowrap">
-<form method="post" action="{{ url_for('kurang_item', p_id=it.id_produk) }}" style="display:inline"><input type="hidden" name="q" value="{{ q }}"><input type="hidden" name="kat" value="{{ kat or '' }}"><button class="btn light" aria-label="Kurangi">-</button></form>
-{{ it.qty }}
-<form method="post" action="{{ url_for('tambah_item', p_id=it.id_produk) }}" style="display:inline"><input type="hidden" name="q" value="{{ q }}"><input type="hidden" name="kat" value="{{ kat or '' }}"><button class="btn light" aria-label="Tambah">+</button></form>
-</td><td style="text-align:right">Rp {{ "{:,}".format(it.subtotal) }}</td></tr>
-{% else %}<tr><td>Keranjang kosong.</td></tr>{% endfor %}</table>
+<section class="box side" id="keranjang">
+<h2>Keranjang <small style="font-weight:normal;color:#777">- Petugas: {{ session.username }}</small></h2>
+{% if struk %}<p><a class="btn grey full" href="{{ url_for('struk', kode=struk) }}" target="_blank">Buka Struk PDF {{ struk }}</a></p>{% endif %}
+{% for it in cart %}<div class="item"><div class="info"><strong>{{ it.nama }}</strong><br><small>Rp {{ "{:,}".format(it.harga) }}</small></div>
+<div class="qty">
+<form method="post" action="{{ url_for('kurang_item', p_id=it.id_produk) }}"><input type="hidden" name="q" value="{{ q }}"><input type="hidden" name="kat" value="{{ kat or '' }}"><button class="btn light" aria-label="Kurangi {{ it.nama }}">-</button></form>
+<span>{{ it.qty }}</span>
+<form method="post" action="{{ url_for('tambah_item', p_id=it.id_produk) }}"><input type="hidden" name="q" value="{{ q }}"><input type="hidden" name="kat" value="{{ kat or '' }}"><button class="btn light" aria-label="Tambah {{ it.nama }}">+</button></form>
+</div><div class="sub-total">Rp {{ "{:,}".format(it.subtotal) }}</div></div>
+{% else %}<p style="color:#777">Keranjang kosong. Ketuk menu untuk menambah.</p>{% endfor %}
 <form method="post" action="{{ url_for('bayar') }}">
 <label>Metode Pembayaran</label>
-{% for m in ["Cash", "Bank", "QRIS"] %}<label style="display:inline;font-weight:normal"><input type="radio" name="metode" value="{{ m }}" style="width:auto" {{ 'checked' if loop.first }}> {{ m }}</label> {% endfor %}
-<h3>Total: Rp {{ "{:,}".format(total) }}</h3>
-<button class="btn green" style="width:100%;padding:12px">Bayar Rp {{ "{:,}".format(total) }}</button></form>
-</section></main>{% endblock %}""",
+<div class="pay">{% for m in ["Cash", "Bank", "QRIS"] %}<label style="margin:0"><input type="radio" name="metode" value="{{ m }}" {{ 'checked' if loop.first }}><span>{{ m }}</span></label>{% endfor %}</div>
+<div class="total"><span>Total</span><b>Rp {{ "{:,}".format(total) }}</b></div>
+<button class="btn green full" style="min-height:50px">Bayar Rp {{ "{:,}".format(total) }}</button></form>
+</section></main>
+{% if cart %}<div class="cartbar"><a class="btn green full" href="#keranjang">Keranjang ({{ cart|sum(attribute='qty') }}) - Rp {{ "{:,}".format(total) }}</a></div>{% endif %}
+{% endblock %}""",
 
     "admin.html": """{% extends "base.html" %}{% block title %}Cafe Cerita - Panel Admin{% endblock %}
-{% block heading %}- PANEL ADMIN{% endblock %}
-{% block content %}<main>
-<form method="post" action="{{ url_for('admin_simpan') }}" enctype="multipart/form-data" class="box" style="width:280px">
-<strong>{{ 'Update' if edit else 'Tambah' }} Menu</strong>
+{% block heading %}<span class="sub">Admin</span>{% endblock %}
+{% block content %}<main class="layout admin">
+<form method="post" action="{{ url_for('admin_simpan') }}" enctype="multipart/form-data" class="box" id="form">
+<h2>{{ 'Update' if edit else 'Tambah' }} Menu</h2>
 {% if edit %}<input type="hidden" name="id_produk" value="{{ edit.id_produk }}">{% endif %}
-<label for="nama">Nama Menu:</label><input id="nama" name="nama" required value="{{ edit.nama_produk if edit }}">
-<label for="kat">Kategori:</label><select id="kat" name="id_kategori">
+<label for="nama">Nama Menu</label><input id="nama" name="nama" required value="{{ edit.nama_produk if edit }}">
+<label for="kat">Kategori</label><select id="kat" name="id_kategori">
 {% for k in kategori %}<option value="{{ k.id_kategori }}" {{ 'selected' if edit and edit.id_kategori == k.id_kategori }}>{{ k.id_kategori }} - {{ k.nama_kategori }}</option>{% endfor %}</select>
-<label for="harga">Harga (Rp):</label><input id="harga" name="harga" type="number" min="0" required value="{{ edit.harga if edit }}">
-<label for="stok">Stok:</label><input id="stok" name="stok" type="number" min="0" required value="{{ edit.stok if edit }}">
-<label for="gambar">File Gambar (.jpg/.png):</label><input id="gambar" name="gambar" type="file" accept=".jpg,.jpeg,.png">
+<label for="harga">Harga (Rp)</label><input id="harga" name="harga" type="number" inputmode="numeric" min="0" required value="{{ edit.harga if edit }}">
+<label for="stok">Stok</label><input id="stok" name="stok" type="number" inputmode="numeric" min="0" required value="{{ edit.stok if edit }}">
+<label for="gambar">File Gambar (.jpg/.png)</label><input id="gambar" name="gambar" type="file" accept=".jpg,.jpeg,.png">
 {% if edit %}<small>Sekarang: {{ edit.gambar }}</small>{% endif %}
-<p><button class="btn {{ 'yellow' if edit else 'green' }}">{{ 'Update' if edit else 'Tambah' }}</button>
+<p style="display:flex;gap:8px"><button class="btn {{ 'yellow' if edit else 'green' }}" style="flex:1">{{ 'Update' if edit else 'Tambah' }}</button>
 <a class="btn grey" href="{{ url_for('admin') }}">Reset Form</a></p></form>
-<section class="box" style="flex:1;min-width:400px"><strong>Daftar Menu Tersedia di Database</strong>
-<table><tr><th>ID</th><th>Kat</th><th>Nama Menu</th><th>Harga</th><th>Stok</th><th>File Gambar</th><th></th></tr>
-{% for p in produk %}<tr><td>{{ p.id_produk }}</td><td>{{ p.id_kategori }}</td><td>{{ p.nama_produk }}</td>
-<td>Rp {{ "{:,}".format(p.harga) }}</td><td>{{ p.stok }}</td><td>{{ p.gambar }}</td>
-<td style="white-space:nowrap"><a class="btn yellow" href="{{ url_for('admin', edit=p.id_produk) }}">Edit</a>
-<form method="post" action="{{ url_for('admin_hapus', p_id=p.id_produk) }}" style="display:inline" onsubmit="return confirm('Apakah kamu yakin ingin menghapus menu ini?')">
-<button class="btn red">Hapus</button></form></td></tr>{% endfor %}</table></section>
+<section class="box"><h2>Daftar Menu Tersedia di Database</h2>
+<div class="table-wrap"><table><tr><th class="hide-sm">ID</th><th class="hide-sm">Kat</th><th>Nama Menu</th><th>Harga</th><th>Stok</th><th class="hide-sm">File Gambar</th><th></th></tr>
+{% for p in produk %}<tr><td class="hide-sm">{{ p.id_produk }}</td><td class="hide-sm">{{ p.id_kategori }}</td><td>{{ p.nama_produk }}</td>
+<td style="white-space:nowrap">Rp {{ "{:,}".format(p.harga) }}</td><td>{{ p.stok }}</td><td class="hide-sm">{{ p.gambar }}</td>
+<td><div class="aksi"><a class="btn yellow" href="{{ url_for('admin', edit=p.id_produk) }}#form">Edit</a>
+<form method="post" action="{{ url_for('admin_hapus', p_id=p.id_produk) }}" onsubmit="return confirm('Apakah kamu yakin ingin menghapus menu ini?')">
+<button class="btn red">Hapus</button></form></div></td></tr>{% endfor %}</table></div></section>
 </main>{% endblock %}""",
 }
 
